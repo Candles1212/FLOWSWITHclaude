@@ -14,6 +14,8 @@ p{color:var(--muted);font-size:13px;margin:0 0 12px}
 button{font:inherit;border:0;border-radius:10px;cursor:pointer;background:var(--line);color:var(--text)}
 input,textarea{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);padding:9px;min-width:0}
 .next{width:100%;padding:18px;font-size:18px;font-weight:700;background:var(--accent);color:#fff;margin-bottom:10px}
+.out{width:100%;padding:14px;font-size:15px;font-weight:600;margin-bottom:8px}
+.pick{background:var(--card);border:1px solid var(--accent);border-radius:12px;padding:10px;margin-bottom:10px;font-size:14px;display:none;word-break:break-all}
 .stat{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
 .tools{display:flex;gap:8px;margin-bottom:10px;align-items:center;font-size:13px}
 .tools input[type=number]{width:70px}
@@ -33,8 +35,10 @@ details textarea{width:100%;height:120px;margin:8px 0}
 </head>
 <body>
 <h1>Flow Switcher</h1>
-<p>Type each Gmail in its box, then tap Open. Flow opens with that account. Tap Done when its credits run out.</p>
-<button class="next" id="next">Open next account ›</button>
+<p>To switch: 1) tap Sign out of Flow. 2) Tap Open for the next account. 3) On Flow's sign-in, tap the Gmail shown in the blue box. Tap Done when its credits run out.</p>
+<button class="out" id="out">Step 1: Sign out of Flow</button>
+<button class="next" id="next">Step 2: Open next account ›</button>
+<div class="pick" id="pick"></div>
 <div class="stat"><span id="left"></span><span id="curtxt"></span></div>
 <details>
 <summary>Paste all Gmail addresses at once</summary>
@@ -73,9 +77,12 @@ function render(){
  }
  document.getElementById("left").textContent="Accounts left: "+left+" of "+s.total;
  document.getElementById("curtxt").textContent=s.last>=0?"Last opened: "+(s.last+1):"";
+ var pk=document.getElementById("pick");
+ if(s.last>=0){pk.style.display="block";pk.textContent="Pick this account on Flow: "+((s.emails[s.last]||"").trim()||"Account "+(s.last+1))}else{pk.style.display="none"}
  document.getElementById("total").value=s.total;
  document.getElementById("hide").checked=!!s.hide;
 }
+document.getElementById("out").onclick=function(){openUrl("https://labs.google/fx/api/auth/signout")};
 document.getElementById("next").onclick=function(){
  for(var k=1;k<=s.total;k++){
   var n=(s.last+k+s.total)%s.total;
