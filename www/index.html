@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flow Switcher</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#14171c;--muted:#6b7280;--accent:#2563eb;--line:#d1d5db;--ok:#16a34a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#1a1d24;--text:#eef0f3;--muted:#9aa3af;--accent:#60a5fa;--line:#2a2f3a;--ok:#4ade80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:14px}
+h1{font-size:20px;margin:0 0 4px}
+p{color:var(--muted);font-size:13px;margin:0 0 12px}
+button{font:inherit;border:0;border-radius:10px;cursor:pointer;background:var(--line);color:var(--text)}
+input,textarea{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);padding:9px;min-width:0}
+.next{width:100%;padding:18px;font-size:18px;font-weight:700;background:var(--accent);color:#fff;margin-bottom:10px}
+.stat{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+.tools{display:flex;gap:8px;margin-bottom:10px;align-items:center;font-size:13px}
+.tools input[type=number]{width:70px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+summary{font-weight:600;font-size:14px}
+details textarea{width:100%;height:120px;margin:8px 0}
+.row{display:grid;grid-template-columns:30px 1fr 54px 62px;gap:6px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;margin-bottom:6px}
+.row .n{text-align:center;font-weight:700;color:var(--muted);font-size:13px}
+.row input{width:100%}
+.row .go{padding:10px 0;background:var(--accent);color:#fff;font-weight:600}
+.row .fin{padding:10px 0;font-size:12px}
+.row.done{opacity:.5}
+.row.done .fin{background:var(--ok);color:#fff}
+.row.cur{border-color:var(--accent)}
+.reset{margin-top:12px;width:100%;padding:12px}
+</style>
+</head>
+<body>
+<h1>Flow Switcher</h1>
+<p>Type each Gmail in its box, then tap Open. Flow opens with that account. Tap Done when its credits run out.</p>
+<button class="next" id="next">Open next account ›</button>
+<div class="stat"><span id="left"></span><span id="curtxt"></span></div>
+<details>
+<summary>Paste all Gmail addresses at once</summary>
+<textarea id="bulk" placeholder="one Gmail per line"></textarea>
+<button id="fill" style="padding:10px 16px">Fill the boxes</button>
+</details>
+<div class="tools">
+<label>Accounts <input id="total" type="number" min="1" max="500"></label>
+<button id="set" style="padding:9px 14px">Set</button>
+<label style="margin-left:auto"><input id="hide" type="checkbox"> Hide done</label>
+</div>
+<div id="list"></div>
+<button class="reset" id="reset">New day: reset all Done marks</button>
+<script>
+var BASE="https://labs.google/fx/tools/flow?authuser=";
+var KEY="flowSwitcherV2",s={total:100,emails:{},done:{},last:-1,hide:false};
+try{var r=localStorage.getItem(KEY);if(r){var p=JSON.parse(r);for(var k in p)s[k]=p[k]}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}}
+function url(i){var e=(s.emails[i]||"").trim();return BASE+encodeURIComponent(e||i)}
+function openUrl(u){var a=document.createElement("a");a.href=u;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}
+function go(i){s.last=i;save();openUrl(url(i));render()}
+function render(){
+ var L=document.getElementById("list");L.innerHTML="";var left=0;
+ for(var i=0;i<s.total;i++){
+  var d=!!s.done[i];if(!d)left++;
+  if(d&&s.hide)continue;
+  var row=document.createElement("div");row.className="row"+(d?" done":"")+(i===s.last?" cur":"");
+  var n=document.createElement("div");n.className="n";n.textContent=i+1;
+  var inp=document.createElement("input");inp.type="email";inp.placeholder="name@gmail.com";inp.value=s.emails[i]||"";inp.autocapitalize="off";inp.spellcheck=false;
+  (function(x){inp.oninput=function(){s.emails[x]=this.value;save()}})(i);
+  var g=document.createElement("button");g.className="go";g.textContent="Open";
+  (function(x){g.onclick=function(){go(x)}})(i);
+  var f=document.createElement("button");f.className="fin";f.textContent=d?"Undo":"Done";
+  (function(x){f.onclick=function(){if(s.done[x])delete s.done[x];else s.done[x]=1;save();render()}})(i);
+  row.appendChild(n);row.appendChild(inp);row.appendChild(g);row.appendChild(f);L.appendChild(row);
+ }
+ document.getElementById("left").textContent="Accounts left: "+left+" of "+s.total;
+ document.getElementById("curtxt").textContent=s.last>=0?"Last opened: "+(s.last+1):"";
+ document.getElementById("total").value=s.total;
+ document.getElementById("hide").checked=!!s.hide;
+}
+document.getElementById("next").onclick=function(){
+ for(var k=1;k<=s.total;k++){
+  var n=(s.last+k+s.total)%s.total;
+  if(!s.done[n]){go(n);return}
+ }
+ document.getElementById("left").textContent="All accounts are done";
+};
+document.getElementById("set").onclick=function(){
+ var v=parseInt(document.getElementById("total").value,10);
+ if(v>0&&v<=500){s.total=v;save();render()}
+};
+document.getElementById("hide").onchange=function(){s.hide=this.checked;save();render()};
+document.getElementById("fill").onclick=function(){
+ var items=document.getElementById("bulk").value.split(/[\s,;]+/).filter(function(x){return x.indexOf("@")>0});
+ for(var i=0;i<items.length;i++)s.emails[i]=items[i];
+ if(items.length>s.total)s.total=items.length;
+ save();render();
+};
+document.getElementById("reset").onclick=function(){
+ if(this.dataset.sure){s.done={};s.last=-1;save();render();delete this.dataset.sure;this.textContent="New day: reset all Done marks"}
+ else{this.dataset.sure=1;this.textContent="Sure? Tap again"}
+};
+render();
+</script>
+</body>
+</html>
